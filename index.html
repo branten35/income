@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Дневник дохода</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="theme-color" content="#0d0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Дневник">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script>
+  // Библиотеку Telegram грузим только внутри Telegram — в приложении на телефоне/Mac она не нужна
+  if (/tgWebApp/.test(location.hash + location.search)) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+</script>
+<script src="config.js"></script>
 <style>
   :root {
     --bg: #0d0e12;
@@ -25,7 +37,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
-  body { padding: 12px 16px calc(100px + env(safe-area-inset-bottom, 0px)); min-height: 100vh; }
+  body { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(100px + env(safe-area-inset-bottom, 0px)); min-height: 100vh; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   .num { font-variant-numeric: tabular-nums; }
   [hidden] { display: none !important; }
@@ -40,7 +52,7 @@
   .arrows button:active { background: var(--card); }
 
   /* крупный итог */
-  .hero { margin-top: 22px; }
+  .hero { margin-top: 22px; touch-action: pan-y; will-change: transform; }
   .label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
   .label { color: var(--muted); font-size: 13px; letter-spacing: .6px; text-transform: uppercase; position: relative; }
   .label input { position: absolute; inset: -8px; opacity: 0; width: calc(100% + 16px); }
@@ -134,6 +146,34 @@
   .notice h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
   .notice p { color: var(--muted); margin: 0; }
   body.loading main { opacity: .5; transition: opacity .15s; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 12px; color: var(--muted); display: grid; place-items: center; font-size: 18px; flex: none; }
+  .icon-btn:active { background: var(--card); }
+  .label-row .right { display: flex; gap: 6px; align-items: center; }
+
+  .gate { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  .gate .logo { width: 88px; height: 88px; border-radius: 22px; background: #16181d; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .gate h1 { font-size: 30px; font-weight: 300; letter-spacing: -.5px; margin: 22px 0 6px; }
+  .gate p { color: var(--muted); font-size: 15px; margin: 0 0 22px; max-width: 320px; }
+  .gate p b { color: var(--text); font-weight: 600; }
+  .gate .code { width: 100%; max-width: 300px; font-size: 34px; font-weight: 300; text-align: center; letter-spacing: 12px; padding: 12px 0 12px 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .gate .code:focus { outline: none; border-color: rgba(226,184,92,.6); }
+  .gate .btn { width: 100%; max-width: 300px; margin-top: 12px; }
+  .gate .link { color: var(--gold); font-size: 15px; margin-top: 18px; text-decoration: none; }
+  .gate .err { color: var(--down); font-size: 14px; min-height: 20px; margin-top: 10px; }
+  .gate .hint { margin-top: 26px; background: var(--card); border-radius: 16px; padding: 12px 14px; font-size: 13px; color: var(--muted); max-width: 320px; text-align: left; }
+  .gate .hint b { color: var(--soft); font-weight: 600; }
+  .gate .faceid { font-size: 44px; line-height: 1; }
+
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); text-align: left; width: 100%; }
+  .set-row:first-of-type { border-top: 0; }
+  .set-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .switch { width: 51px; height: 31px; border-radius: 16px; background: #3a3c43; position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch[aria-checked="true"] { background: var(--gold); }
+  .switch[aria-checked="true"]::after { transform: translateX(20px); }
+  .set-note { font-size: 12px; color: var(--muted); margin-top: 12px; }
   .fade { animation: fade .25s ease-out; }
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 </style>
@@ -161,7 +201,10 @@
   <section class="hero">
     <div class="label-row">
       <div class="label" id="label"></div>
-      <button class="chip" id="excel" hidden>⤓ Excel</button>
+      <div class="right">
+        <button class="chip" id="excel" hidden>⤓ Excel</button>
+        <button class="icon-btn" id="gear" hidden aria-label="Настройки">⚙︎</button>
+      </div>
     </div>
     <div class="big num" id="big">—</div>
     <div class="delta num" id="delta"></div>
@@ -176,13 +219,27 @@
 
 <button class="fab" id="fab">+ Добавить запись</button>
 <div id="notice" hidden></div>
+<div id="gate" class="gate" hidden></div>
 
 <script>
 (function () {
   'use strict';
   var tg = window.Telegram && window.Telegram.WebApp;
-  var API = new URLSearchParams(location.search).get('api') || '';
   var initData = tg ? tg.initData : '';
+  var inTg = !!initData;                       // открыто внутри Telegram
+  var LS = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  var qsApi = new URLSearchParams(location.search).get('api');
+  if (qsApi && !inTg) LS.set('income.api', qsApi);
+  var API = qsApi || window.INCOME_API || LS.get('income.api') || '';
+  var BOT = window.INCOME_BOT || '';
+  var token = inTg ? '' : LS.get('income.token');
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var isMac = /Macintosh/.test(navigator.userAgent) && !isIOS;
 
   var MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
   var MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -218,29 +275,52 @@
 
   // ---------- API
   function api(action, body) {
-    var payload = Object.assign({ action: action, initData: initData }, body || {});
+    var payload = Object.assign({ action: action }, inTg ? { initData: initData } : { token: token }, body || {});
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' })
+      .catch(function () { var e = new Error('Нет связи с интернетом'); e.offline = true; throw e; })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j.ok) {
-          var map = { auth: 'Не удалось подтвердить вход. Закройте и откройте дневник заново.', forbidden: 'Это личный дневник.',
-            no_owner: 'Сначала напишите боту /start.', bad_amount: 'Проверьте сумму.', unknown_action: 'Обновите скрипт в таблице до новой версии.' };
-          throw new Error(map[j.error] || j.error || 'Ошибка');
+          var map = { auth: inTg ? 'Не удалось подтвердить вход. Закройте и откройте дневник заново.' : 'Вход больше не действует — войдите снова.',
+            forbidden: 'Это личный дневник.', no_owner: 'Сначала напишите боту /start.', bad_amount: 'Проверьте сумму.',
+            unknown_action: 'Обновите скрипт в таблице до новой версии.',
+            code_wrong: 'Неверный код', code_expired: 'Код устарел — запросите новый: /code', code_locked: 'Слишком много попыток — запросите новый код: /code' };
+          var err = new Error(map[j.error] || j.error || 'Ошибка');
+          err.code = j.error;
+          if (j.error === 'auth' && !inTg && action !== 'login') { signOutLocal(); showLogin(err.message); }
+          throw err;
         }
         return j;
       });
+  }
+  function applyFY(y, r) {
+    knownYears = r.years;
+    eachDay(iso(y, 6, 1), iso(y + 1, 5, 31), function (s) { delete cache[s]; delete complex[s]; });
+    Object.keys(r.days).forEach(function (k) { cache[k] = r.days[k]; });
+    Object.keys(r.complex || {}).forEach(function (k) { complex[k] = true; });
+    loadedFY[y] = true;
+  }
+  var offlineShown = false;
+  function offlineNotice(t) {
+    if (offlineShown) return; offlineShown = true;
+    var d = new Date(t);
+    toast('Нет сети — показаны данные от ' + d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
   }
   function ensureFY(y) {
     if (loadedFY[y] === true) return Promise.resolve();
     if (loadedFY[y]) return loadedFY[y];
     if (knownYears && knownYears.indexOf(y) < 0) { loadedFY[y] = true; return Promise.resolve(); }
     var p = api('range', { from: iso(y, 6, 1), to: iso(y + 1, 5, 31) }).then(function (r) {
-      knownYears = r.years;
-      eachDay(iso(y, 6, 1), iso(y + 1, 5, 31), function (s) { delete cache[s]; delete complex[s]; });
-      Object.keys(r.days).forEach(function (k) { cache[k] = r.days[k]; });
-      Object.keys(r.complex || {}).forEach(function (k) { complex[k] = true; });
-      loadedFY[y] = true;
-    }).catch(function (e) { delete loadedFY[y]; throw e; });
+      applyFY(y, r);
+      if (!inTg) LS.set('income.fy.' + y, JSON.stringify({ days: r.days, complex: r.complex || {}, years: r.years, t: Date.now() }));
+    }).catch(function (e) {
+      delete loadedFY[y];
+      var saved = e.offline && !inTg ? LS.get('income.fy.' + y) : null;
+      if (saved) {
+        try { var o = JSON.parse(saved); applyFY(y, o); offlineNotice(o.t); return; } catch (x) {}
+      }
+      throw e;
+    });
     loadedFY[y] = p;
     return p;
   }
@@ -296,6 +376,7 @@
     $('period').hidden = state.mode !== 'range';
     $('kind').hidden = state.mode !== 'year';
     $('excel').hidden = state.mode === 'day';
+    $('gear').hidden = inTg;
     var L = $('label'); L.className = 'label';
     if (state.mode === 'day') {
       L.className = 'label pick';
@@ -512,6 +593,65 @@
     else if (state.mode === 'year') state.year += dir;
     haptic('selection'); render();
   }
+  // ---------- листание жестом по цифрам: влево — дальше, вправо — назад
+  (function () {
+    var hero = document.querySelector('.hero');
+    var x0 = 0, y0 = 0, dx = 0, t0 = 0, axis = null, active = false, busy = false;
+    function canSwipe() { return state.mode !== 'range' && !sheetEl && !busy; }
+    function setPos(x, op, anim) {
+      hero.style.transition = anim ? 'transform ' + anim + 'ms ease, opacity ' + anim + 'ms ease' : 'none';
+      hero.style.transform = x ? 'translateX(' + x + 'px)' : '';
+      hero.style.opacity = op;
+    }
+    function flip(dir) {                          // dir = +1 вперёд, −1 назад
+      busy = true;
+      setPos(-dir * 90, 0, 150);
+      setTimeout(function () {
+        shift(dir);
+        setPos(dir * 90, 0, 0);
+        hero.getBoundingClientRect();             // зафиксировать стартовую позицию
+        setPos(0, 1, 220);
+        setTimeout(function () { busy = false; }, 230);
+      }, 150);
+    }
+    hero.addEventListener('touchstart', function (e) {
+      if (!canSwipe() || e.touches.length !== 1) return;
+      active = true; axis = null; dx = 0; t0 = performance.now();
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    }, { passive: true });
+    hero.addEventListener('touchmove', function (e) {
+      if (!active) return;
+      var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (axis === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+      if (axis !== 'x') return;
+      dx = mx;
+      setPos(dx * 0.55, 1 - Math.min(0.6, Math.abs(dx) / 500), 0);
+    }, { passive: true });
+    function end() {
+      if (!active) return; active = false;
+      if (axis !== 'x') return;
+      var fast = Math.abs(dx) > 25 && performance.now() - t0 < 250;
+      if (Math.abs(dx) > 60 || fast) flip(dx < 0 ? 1 : -1);
+      else setPos(0, 1, 180);
+    }
+    hero.addEventListener('touchend', end);
+    hero.addEventListener('touchcancel', end);
+    // Mac: горизонтальный свайп двумя пальцами по тачпаду
+    var acc = 0, wheelLock = 0;
+    hero.addEventListener('wheel', function (e) {
+      if (!canSwipe() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (Date.now() < wheelLock) return;
+      acc += e.deltaX;
+      if (Math.abs(acc) > 80) { flip(acc > 0 ? 1 : -1); acc = 0; wheelLock = Date.now() + 600; }
+    }, { passive: false });
+    // клавиатура: ← →
+    document.addEventListener('keydown', function (e) {
+      if (!canSwipe() || /INPUT|TEXTAREA/.test((e.target.tagName || '')) || !$('gate').hidden) return;
+      if (e.key === 'ArrowLeft') flip(-1); else if (e.key === 'ArrowRight') flip(1);
+    });
+  })();
+
   $('prev').addEventListener('click', function () { shift(-1); });
   $('next').addEventListener('click', function () { shift(1); });
   document.querySelectorAll('#modes button').forEach(function (b) {
@@ -626,6 +766,149 @@
     n.innerHTML = '<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>';
   }
 
+  // ---------- приложение вне Telegram: вход по коду, Face ID, настройки
+  var FID_KEY = 'income.faceid';
+  var LOGO = '<svg width="56" height="56" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="#2a2c33" stroke-width="9"/>' +
+    '<circle cx="50" cy="50" r="38" fill="none" stroke="#e2b85c" stroke-width="9" stroke-linecap="round" stroke-dasharray="179 239" transform="rotate(-90 50 50)"/>' +
+    '<text x="50" y="64" text-anchor="middle" font-size="40" font-weight="500" fill="#e2b85c" font-family="-apple-system,Segoe UI,Roboto,sans-serif">₽</text></svg>';
+  var FACE = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#e2b85c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M6 20V12a6 6 0 0 1 6-6h8M44 6h8a6 6 0 0 1 6 6v8M58 44v8a6 6 0 0 1-6 6h-8M20 58h-8a6 6 0 0 1-6-6v-8"/>' +
+    '<path d="M22 24v5M42 24v5M32 24v12h-3M24 44c4.5 4 11.5 4 16 0"/></svg>';
+  var gateEl = $('gate');
+  var hiddenAt = 0;
+
+  function deviceName() {
+    var ua = navigator.userAgent, d = isIOS ? (/iPad/.test(ua) || (/Macintosh/.test(ua)) ? 'iPad' : 'iPhone') : isMac ? 'Mac' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : 'устройство';
+    return d + ' · ' + (standalone ? 'приложение' : 'браузер');
+  }
+  function setGate(html) {
+    $('app').hidden = true; $('fab').hidden = true; closeSheet();
+    gateEl.innerHTML = html; gateEl.hidden = false;
+  }
+  function startApp() {
+    gateEl.hidden = true; gateEl.innerHTML = '';
+    $('app').hidden = false; $('fab').hidden = false;
+    render();
+  }
+  function signOutLocal() { token = ''; LS.del('income.token'); LS.del(FID_KEY); }
+  function installHint() {
+    if (standalone) return '';
+    if (isIOS) return '<div class="hint"><b>Сначала установите приложение:</b> в Safari нажмите «Поделиться» (квадрат со стрелкой ↑) → «На экран „Домой“». Потом откройте его с иконки и войдите уже там — вход в Safari и в приложении на iPhone раздельный.</div>';
+    if (isMac) return '<div class="hint"><b>Можно поставить в Dock:</b> в Safari меню «Файл» → «Добавить в Dock». В Chrome — значок установки справа в адресной строке.</div>';
+    return '';
+  }
+  function showLogin(msg) {
+    setGate('<div class="logo">' + LOGO + '</div><h1>Дневник дохода</h1>' +
+      '<p>Напишите боту ' + (BOT ? '<b>@' + esc(BOT) + '</b>' : '') + ' команду <b>/code</b> и введите 6 цифр из ответа</p>' +
+      '<input class="code" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код из бота">' +
+      '<div class="err" id="gErr">' + esc(msg || '') + '</div>' +
+      '<button class="btn primary" id="gGo">Войти</button>' +
+      (BOT ? '<a class="link" href="https://t.me/' + esc(BOT) + '" target="_blank" rel="noopener">Открыть бота в Telegram ›</a>' : '') +
+      installHint());
+    var inp = $('gCode'), go = $('gGo');
+    function submit() {
+      var code = inp.value.replace(/\D/g, '');
+      if (code.length !== 6) { $('gErr').textContent = 'Нужно 6 цифр'; return; }
+      go.disabled = true; go.textContent = 'Проверяю…'; $('gErr').textContent = '';
+      api('login', { code: code, device: deviceName() }).then(function (r) {
+        token = r.token; LS.set('income.token', token);
+        offerFaceId();
+      }).catch(function (e) {
+        go.disabled = false; go.textContent = 'Войти'; $('gErr').textContent = e.message; inp.select();
+      });
+    }
+    inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) submit(); });
+    go.addEventListener('click', submit);
+    setTimeout(function () { inp.focus(); }, 100);
+  }
+
+  function faceIdAvailable() {
+    try {
+      if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
+      return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function bioName() { return isIOS ? 'Face ID' : isMac ? 'Touch ID' : 'отпечаток / лицо'; }
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function b64u(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function fromB64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function enableFaceId() {
+    return navigator.credentials.create({ publicKey: {
+      challenge: rnd(32), rp: { name: 'Дневник дохода' },
+      user: { id: rnd(16), name: 'dnevnik', displayName: 'Дневник дохода' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      timeout: 60000, attestation: 'none' } })
+      .then(function (cred) { LS.set(FID_KEY, b64u(cred.rawId)); });
+  }
+  function checkFaceId() {
+    return navigator.credentials.get({ publicKey: {
+      challenge: rnd(32), userVerification: 'required', timeout: 60000,
+      allowCredentials: [{ type: 'public-key', id: fromB64u(LS.get(FID_KEY)), transports: ['internal'] }] } });
+  }
+  function offerFaceId() {
+    faceIdAvailable().then(function (ok) {
+      if (!ok) { haptic('success'); startApp(); return; }
+      setGate('<div class="faceid">' + FACE + '</div><h1>Вход по ' + bioName() + '?</h1>' +
+        '<p>Дневник будет открываться только после ' + bioName() + ' — никто не посмотрит суммы на разблокированном телефоне.</p>' +
+        '<button class="btn primary" id="fOn">Включить ' + bioName() + '</button><button class="btn ghost" id="fSkip">Не сейчас</button>' +
+        '<div class="err" id="fErr"></div>');
+      $('fOn').addEventListener('click', function () {
+        enableFaceId().then(startApp).catch(function () { $('fErr').textContent = 'Не получилось включить — можно позже в настройках ⚙︎'; });
+      });
+      $('fSkip').addEventListener('click', startApp);
+    });
+  }
+  function showLock(msg) {
+    setGate('<div class="logo">' + LOGO + '</div><h1>Дневник дохода</h1><p>Подтвердите вход</p>' +
+      '<button class="btn primary" id="lGo">Открыть с ' + bioName() + '</button>' +
+      '<div class="err" id="lErr">' + esc(msg || '') + '</div>' +
+      '<button class="link" id="lCode" style="background:none">Войти по коду из бота</button>');
+    $('lGo').addEventListener('click', function () {
+      checkFaceId().then(startApp).catch(function () { $('lErr').textContent = 'Не удалось подтвердить — попробуйте ещё раз'; });
+    });
+    $('lCode').addEventListener('click', function () { LS.del(FID_KEY); signOutLocal(); showLogin(); });
+  }
+  // свернули приложение больше чем на 2 минуты — снова спрашиваем Face ID
+  document.addEventListener('visibilitychange', function () {
+    if (inTg || !token) return;
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (LS.get(FID_KEY) && hiddenAt && Date.now() - hiddenAt > 2 * 60 * 1000 && gateEl.hidden) showLock();
+    else if (gateEl.hidden && hiddenAt && Date.now() - hiddenAt > 60 * 1000) { loadedFY = {}; render(); }   // подтянуть свежие данные
+  });
+
+  function openSettings() {
+    closeSheet();
+    var bg = document.createElement('div');
+    bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><h2>Настройки</h2>' +
+      '<div id="sBio"></div>' +
+      (standalone ? '' : '<div class="set-row"><div>Установить как приложение<small>' + (isIOS ? 'Safari: «Поделиться» (квадрат со стрелкой ↑) → «На экран „Домой“»' : isMac ? 'Safari: «Файл» → «Добавить в Dock»' : 'Меню браузера → «Установить приложение»') + '</small></div></div>') +
+      '<button class="set-row" id="sOut"><div style="color:var(--down)">Выйти на этом устройстве<small>Снова войти можно по коду /code</small></div></button>' +
+      '<div class="set-note">Потеряли телефон? Отправьте боту <b>/logout_all</b> — выйдет на всех устройствах.</div>' +
+      '<div class="btns" style="margin-top:14px"><button class="btn ghost" id="sClose">Готово</button></div></div>';
+    document.body.appendChild(bg);
+    sheetEl = bg;
+    bg.addEventListener('click', function (e) { if (e.target === bg) closeSheet(); });
+    $('sClose').addEventListener('click', closeSheet);
+    $('sOut').addEventListener('click', function () {
+      api('logout').catch(function () {}).then(function () { signOutLocal(); showLogin('Вы вышли на этом устройстве'); });
+    });
+    faceIdAvailable().then(function (ok) {
+      if (!ok || !$('sBio')) return;
+      var on = !!LS.get(FID_KEY);
+      $('sBio').innerHTML = '<div class="set-row"><div>Вход по ' + bioName() + '<small>Спрашивать при открытии дневника</small></div>' +
+        '<button class="switch" id="sSw" role="switch" aria-checked="' + on + '" aria-label="Вход по ' + bioName() + '"></button></div>';
+      $('sSw').addEventListener('click', function () {
+        var sw = this;
+        if (LS.get(FID_KEY)) { LS.del(FID_KEY); sw.setAttribute('aria-checked', 'false'); toast(bioName() + ' выключен'); return; }
+        enableFaceId().then(function () { sw.setAttribute('aria-checked', 'true'); haptic('success'); toast(bioName() + ' включён'); })
+          .catch(function () { toast('Не получилось включить ' + bioName()); });
+      });
+    });
+  }
+  $('gear').addEventListener('click', openSettings);
+
   // ---------- старт
   if (tg) {
     tg.ready(); tg.expand();
@@ -633,9 +916,13 @@
     if (tg.BackButton) tg.BackButton.onClick(closeSheet);
     if (tg.onEvent) tg.onEvent('activated', function () { loadedFY = {}; render(); });
   }
-  if (!API) { notice('Не указан адрес скрипта', 'Откройте дневник кнопкой в боте — она передаёт адрес автоматически.'); return; }
-  if (!initData) { notice('Откройте через Telegram', 'Дневник работает внутри бота: нажмите «Дневник» рядом с полем ввода сообщения.'); return; }
-  render();
+  if (!API) { notice('Не найден адрес скрипта', inTg ? 'Откройте дневник кнопкой в боте.' : 'Добавьте на GitHub файл config.js с адресом скрипта — см. инструкцию.'); return; }
+  if (inTg) { render(); return; }
+
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
+  if (!token) showLogin();
+  else if (LS.get(FID_KEY)) showLock();
+  else startApp();
 })();
 </script>
 </body>
