@@ -294,35 +294,57 @@
       });
   }
   function applyFY(y, r) {
-    knownYears = r.years;
+    if (r.years) knownYears = r.years;
     eachDay(iso(y, 6, 1), iso(y + 1, 5, 31), function (s) { delete cache[s]; delete complex[s]; });
-    Object.keys(r.days).forEach(function (k) { cache[k] = r.days[k]; });
+    Object.keys(r.days || {}).forEach(function (k) { cache[k] = r.days[k]; });
     Object.keys(r.complex || {}).forEach(function (k) { complex[k] = true; });
     loadedFY[y] = true;
   }
   var offlineShown = false;
   function offlineNotice(t) {
     if (offlineShown) return; offlineShown = true;
-    var d = new Date(t);
+    var d = new Date(t || Date.now());
     toast('Нет сети — показаны данные от ' + d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
   }
-  function ensureFY(y) {
-    if (loadedFY[y] === true) return Promise.resolve();
-    if (loadedFY[y]) return loadedFY[y];
-    if (knownYears && knownYears.indexOf(y) < 0) { loadedFY[y] = true; return Promise.resolve(); }
-    var p = api('range', { from: iso(y, 6, 1), to: iso(y + 1, 5, 31) }).then(function (r) {
-      applyFY(y, r);
-      if (!inTg) LS.set('income.fy.' + y, JSON.stringify({ days: r.days, complex: r.complex || {}, years: r.years, t: Date.now() }));
-    }).catch(function (e) {
-      delete loadedFY[y];
-      var saved = e.offline && !inTg ? LS.get('income.fy.' + y) : null;
-      if (saved) {
-        try { var o = JSON.parse(saved); applyFY(y, o); offlineNotice(o.t); return; } catch (x) {}
-      }
-      throw e;
-    });
-    loadedFY[y] = p;
-    return p;
+
+  // ---------- загрузка: сразу показываем сохранённое, свежее подтягиваем одним запросом
+  var fresh = {}, pending = {};
+  function lsFY(y) { try { return JSON.parse(LS.get('income.fy.' + y) || 'null'); } catch (e) { return null; } }
+  function persistFY(y) {
+    var days = {}, cx = {};
+    eachDay(iso(y, 6, 1), iso(y + 1, 5, 31), function (s) { if (cache[s]) days[s] = cache[s]; if (complex[s]) cx[s] = true; });
+    LS.set('income.fy.' + y, JSON.stringify({ days: days, complex: cx, years: knownYears, t: Date.now() }));
+  }
+  function fyDigest(y) {
+    var a = []; eachDay(iso(y, 6, 1), iso(y + 1, 5, 31), function (s) { if (cache[s]) a.push(s + ':' + cache[s].join('+')); });
+    return a.join(',');
+  }
+  function fetchYears(ys) {
+    var todo = ys.filter(function (y) { return !pending[y]; });
+    var waits = ys.filter(function (y) { return pending[y]; }).map(function (y) { return pending[y]; });
+    if (todo.length) {
+      var p = api('years', { years: todo }).catch(function (e) {
+        if (e.code !== 'unknown_action') throw e;              // старый скрипт — по одному году
+        return Promise.all(todo.map(function (y) { return api('range', { from: iso(y, 6, 1), to: iso(y + 1, 5, 31) }); }))
+          .then(function (rs) { var o = {}; rs.forEach(function (r, i) { o[todo[i]] = r; }); return { fy: o, years: rs[0].years }; });
+      }).then(function (r) {
+        var changed = false;
+        if (r.years) knownYears = r.years;
+        todo.forEach(function (y) {
+          var before = loadedFY[y] ? fyDigest(y) : null;
+          applyFY(y, r.fy[y] || { days: {}, complex: {} });
+          fresh[y] = true;
+          if (before !== fyDigest(y)) changed = true;
+          persistFY(y);
+        });
+        return changed;
+      });
+      var clear = function () { todo.forEach(function (y) { if (pending[y] === p) delete pending[y]; }); };
+      p.then(clear, clear);
+      todo.forEach(function (y) { pending[y] = p; });
+      waits.push(p);
+    }
+    return Promise.all(waits).then(function (arr) { return arr.some(Boolean); });
   }
 
   // ---------- расчёты
@@ -550,15 +572,27 @@
   var seq = 0;
   function render() {
     renderControls();
-    var r = range(), need = [], s = ++seq;
+    var r = range(), need = [], s = ++seq, savedAt = 0;
     for (var y = fy(r.from); y <= fy(r.to); y++) { need.push(y); if (state.mode !== 'range') need.push(y - 1); }
-    if (need.every(function (y) { return loadedFY[y] === true; })) { renderBody(); return; }
-    document.body.classList.add('loading');
-    // сначала текущие годы, потом прошлые (для сравнения)
-    var main = need.filter(function (y, i) { return state.mode === 'range' || i % 2 === 0; });
-    Promise.all(main.map(ensureFY)).then(function () { return Promise.all(need.map(ensureFY)); }).then(function () {
-      if (s === seq) { document.body.classList.remove('loading'); renderBody(); }
-    }).catch(function (e) { document.body.classList.remove('loading'); toast(e.message); });
+    need.forEach(function (y) {
+      if (loadedFY[y]) return;
+      var o = lsFY(y);
+      if (o) { applyFY(y, o); savedAt = savedAt ? Math.min(savedAt, o.t) : o.t; }
+    });
+    var ready = need.every(function (y) { return loadedFY[y]; });
+    if (ready) renderBody(); else document.body.classList.add('loading');
+    var stale = need.filter(function (y) { return !fresh[y]; });
+    if (!stale.length) return;
+    fetchYears(stale).then(function (changed) {
+      if (s !== seq) return;
+      document.body.classList.remove('loading');
+      if (changed || !ready) renderBody();
+    }).catch(function (e) {
+      if (s !== seq) return;
+      document.body.classList.remove('loading');
+      if (e.code === 'auth') return;
+      if (ready && e.offline) offlineNotice(savedAt); else toast(e.message);
+    });
   }
 
   // ---------- подсказка на графике
@@ -747,7 +781,12 @@
       }).catch(fail);
     });
   }
-  function applyDay(d) { if (!d || !d.date) return; if (d.entries && d.entries.length) cache[d.date] = d.entries; else delete cache[d.date]; delete complex[d.date]; }
+  function applyDay(d) {
+    if (!d || !d.date) return;
+    if (d.entries && d.entries.length) cache[d.date] = d.entries; else delete cache[d.date];
+    delete complex[d.date];
+    if (loadedFY[fy(d.date)]) persistFY(fy(d.date));
+  }
   function apply(res) { if (res.moved) { applyDay(res.from); applyDay(res.to); } else applyDay(res); }
 
   // ---------- мелочи
@@ -874,7 +913,7 @@
     if (inTg || !token) return;
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (LS.get(FID_KEY) && hiddenAt && Date.now() - hiddenAt > 2 * 60 * 1000 && gateEl.hidden) showLock();
-    else if (gateEl.hidden && hiddenAt && Date.now() - hiddenAt > 60 * 1000) { loadedFY = {}; render(); }   // подтянуть свежие данные
+    else if (gateEl.hidden && hiddenAt && Date.now() - hiddenAt > 60 * 1000) { fresh = {}; render(); }   // тихо подтянуть свежие данные
   });
 
   function openSettings() {
@@ -914,14 +953,14 @@
     tg.ready(); tg.expand();
     try { tg.setHeaderColor('#0d0e12'); tg.setBackgroundColor('#0d0e12'); if (tg.setBottomBarColor) tg.setBottomBarColor('#0d0e12'); } catch (e) {}
     if (tg.BackButton) tg.BackButton.onClick(closeSheet);
-    if (tg.onEvent) tg.onEvent('activated', function () { loadedFY = {}; render(); });
+    if (tg.onEvent) tg.onEvent('activated', function () { fresh = {}; render(); });
   }
   if (!API) { notice('Не найден адрес скрипта', inTg ? 'Откройте дневник кнопкой в боте.' : 'Добавьте на GitHub файл config.js с адресом скрипта — см. инструкцию.'); return; }
   if (inTg) { render(); return; }
 
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
   if (!token) showLogin();
-  else if (LS.get(FID_KEY)) showLock();
+  else if (LS.get(FID_KEY)) { fetchYears([fy(today), fy(today) - 1]).catch(function () {}); showLock(); }   // данные грузятся, пока вы смотрите в Face ID
   else startApp();
 })();
 </script>
